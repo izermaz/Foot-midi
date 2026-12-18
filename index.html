@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b1320">
+<title>Tennis-Ballon du Midi • Danielson</title>
+<style>
+  :root {
+    --bg: #0b1320; --card: rgba(21, 32, 51, 0.92); --card-alt: rgba(28, 42, 66, 0.95); --border: #2a3c5a;
+    --pitch: #10b981; --pitch-dark: #059669; --accent: #38bdf8; --danger: #ef4444;
+    --gold: #fbbf24; --silver: #cbd5e1; --bronze: #d97706;
+    --text: #f8fafc; --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body {
+    background: linear-gradient(rgba(11, 19, 32, 0.84), rgba(11, 19, 32, 0.92)), url('./bg_atelier.jpg') center/cover fixed no-repeat, var(--bg);
+    color: var(--text); padding-bottom: 76px; min-height: 100vh; -webkit-tap-highlight-color: transparent;
+  }
+  header { background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(8px); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 40; }
+  .h-left { display: flex; align-items: center; gap: 10px; }
+  .ball-icon { width: 38px; height: 38px; background: var(--pitch); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .h-title { font-size: 15px; font-weight: 800; }
+  .h-sub { font-size: 11px; color: var(--pitch); font-weight: 700; }
+  .h-actions { display: flex; gap: 6px; }
+  .btn-admin { background: var(--card-alt); border: 1px solid var(--border); color: var(--text); padding: 7px 10px; border-radius: 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .btn-admin.unlocked { background: rgba(16, 185, 129, 0.25); border-color: var(--pitch); color: #6ee7b7; }
+  .tab { display: none; padding: 12px; max-width: 640px; margin: 0 auto; }
+  .tab.active { display: block; animation: fade 0.2s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .card { background: var(--card); backdrop-filter: blur(6px); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+  .c-head { font-size: 12px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .draw-btn { width: 100%; background: linear-gradient(135deg, var(--pitch) 0%, var(--pitch-dark) 100%); color: white; border: none; padding: 16px; border-radius: 14px; font-size: 16px; font-weight: 800; box-shadow: 0 6px 20px rgba(16, 185, 129, 0.3); cursor: pointer; }
+  .vs-box { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin: 10px 0; text-align: center; }
+  .team-card { background: var(--card-alt); border: 1px solid var(--border); border-radius: 12px; padding: 10px 6px; }
+  .team-lbl { font-size: 10px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
+  .team-names { font-size: 14px; font-weight: 800; line-height: 1.4; }
+  .vs-badge { background: var(--pitch); color: #052e16; font-weight: 900; font-size: 12px; padding: 6px 8px; border-radius: 50%; }
+  .rule-box { background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.45); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
+  .rule-title { color: var(--gold); font-weight: 800; font-size: 14px; margin-bottom: 3px; }
+  .rule-desc { font-size: 12px; color: #fde68a; line-height: 1.35; }
+  .rank-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 10px; margin-bottom: 6px; background: var(--card-alt); font-weight: 600; border: 1px solid transparent; }
+  .rank-1 { background: linear-gradient(90deg, rgba(251,191,36,0.28), var(--card-alt)); border-left: 4px solid var(--gold); }
+  .rank-2 { background: linear-gradient(90deg, rgba(203,213,225,0.22), var(--card-alt)); border-left: 4px solid var(--silver); }
+  .rank-3 { background: linear-gradient(90deg, rgba(217,119,6,0.25), var(--card-alt)); border-left: 4px solid var(--bronze); }
+  .me-highlight { border: 1.5px solid var(--accent) !important; box-shadow: 0 0 12px rgba(56, 189, 248, 0.25); font-weight: 900 !important; }
+  .me-tag { background: var(--accent); color: #082f49; font-size: 9px; font-weight: 900; padding: 2px 5px; border-radius: 4px; margin-left: 6px; text-transform: uppercase; }
+  .rank-pos { width: 24px; font-weight: 900; color: var(--muted); }
+  .rank-pts { font-size: 16px; font-weight: 900; color: var(--pitch); }
+  .rank-ga { font-size: 11px; color: var(--muted); }
+  .grid-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: center; }
+  th, td { padding: 8px 5px; border-bottom: 1px solid var(--border); }
+  th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: #152033; z-index: 2; }
+  .th-match { color: var(--accent); cursor: pointer; text-decoration: underline; }
+  .cell-V { color: #34d399; font-weight: 900; } .cell-N { color: #38bdf8; font-weight: 800; }
+  .cell-D { color: #94a3b8; } .cell-A { color: #fbbf24; } .cell-F { color: #f87171; font-weight: 900; text-decoration: underline; }
+  .trophy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .trophy-card { background: var(--card-alt); border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; opacity: 0.4; filter: grayscale(1); }
+  .trophy-card.unlocked { opacity: 1; filter: none; border-color: var(--gold); background: linear-gradient(180deg, rgba(251,191,36,0.15), var(--card-alt)); }
+  .tr-icon { font-size: 26px; margin-bottom: 4px; }
+  .tr-name { font-size: 12px; font-weight: 800; color: var(--gold); }
+  .tr-desc { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .btn-sm { background: var(--card-alt); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .btn-danger { background: rgba(239,68,68,0.2); border-color: var(--danger); color: #fca5a5; }
+  input, select { background: #090f1a; border: 1px solid var(--border); color: white; padding: 8px; border-radius: 8px; font-size: 13px; font-weight: 700; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 99; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal-bg.active { display: flex; }
+  .m-card { background: #152033; border: 1px solid var(--accent); border-radius: 18px; padding: 20px; width: 100%; max-width: 360px; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15, 23, 42, 0.96); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); height: 64px; z-index: 40; }
+  .nav-b { background: none; border: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; gap: 3px; cursor: pointer; }
+  .nav-b.active { color: var(--pitch); }
+</style>
+</head>
+<body>
+<header>
+  <div class="h-left">
+    <div class="ball-icon">⚽</div>
+    <div>
+      <div class="h-title">Tennis-Ballon du Midi</div>
+      <div class="h-sub" id="user-badge-lbl">Identification...</div>
+    </div>
+  </div>
+  <div class="h-actions">
+	<a href="https://github.io" class="btn-admin" style="text-decoration:none;" title="Portail Danielson">🏠</a>
+	<button class="btn-admin" onclick="ouvrirProfil()">👤 Profil</button>
+    <button class="btn-admin" onclick="ouvrirProfil()">👤 Profil</button>
+    <button class="btn-admin" id="btn-admin" onclick="toggleAdmin()">🔒</button>
+  </div>
+</header>
+
+<!-- ONGLET 1 : MATCH DU MIDI & PRONOSTICS -->
+<div id="tab-midi" class="tab active">
+  <div class="card" id="box-no-draw">
+    <div class="c-head"><span>Tirage du Jour</span><span id="lbl-round-info">Match 5 / 10</span></div>
+    <p style="font-size:13px; color:var(--muted); margin-bottom:12px;">Tout joueur peut lancer le tirage. L'équipe et la règle tirées sortent de l'enveloppe pour ce round.</p>
+    <button class="draw-btn" onclick="lancerTirage()">🎲 TIRER ÉQUIPES & RÈGLE DU MIDI</button>
+  </div>
+
+  <div class="card" id="box-active-draw" style="display:none;">
+    <div class="c-head"><span id="draw-date-lbl">Affiche du Midi</span><span id="draw-num-lbl" style="color:var(--pitch);">Match</span></div>
+    <div class="vs-box">
+      <div class="team-card"><div class="team-lbl">Équipe 1</div><div class="team-names" id="t1-names">-</div></div>
+      <div class="vs-badge">VS</div>
+      <div class="team-card"><div class="team-lbl">Équipe 2</div><div class="team-names" id="t2-names">-</div></div>
+    </div>
+    <div class="rule-box">
+      <div class="rule-title" id="rule-name">Règle</div>
+      <div class="rule-desc" id="rule-desc">Description</div>
+    </div>
+
+    <!-- Zone Pronostic Parieurs -->
+    <div id="bettor-box" style="display:none; margin-top:12px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.35); border-radius:12px; padding:10px;">
+      <div style="font-size:12px; font-weight:800; color:var(--accent); margin-bottom:6px;">🎯 TON PRONOSTIC (5 pts score exact • 1 pt bon vainqueur)</div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <select id="bet-choice" style="flex:1;">
+          <option value="2-0">Équipe 1 gagne 2 - 0</option>
+          <option value="2-1">Équipe 1 gagne 2 - 1</option>
+          <option value="1-2">Équipe 2 gagne 2 - 1</option>
+          <option value="0-2">Équipe 2 gagne 2 - 0</option>
+          <option value="1-1">Match Nul (1 - 1)</option>
+        </select>
+        <button class="btn-sm" style="background:var(--accent); color:#082f49; border:none;" onclick="placerPari()">Parier</button>
+      </div>
+      <div id="my-bet-status" style="font-size:11px; color:#bae6fd; margin-top:6px;"></div>
+    </div>
+
+    <!-- Zone Admin Saisie Score -->
+    <div id="admin-match-controls" style="display:none; margin-top:12px; border-top:1px solid var(--border); padding-top:12px;">
+      <div style="font-size:12px; font-weight:800; color:var(--pitch); margin-bottom:8px;">VALIDATION RÉSULTAT (ADMIN)</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+        <div><label style="font-size:11px; color:var(--muted);">Résultat global</label>
+          <select id="adm-outcome" style="width:100%;">
+            <option value="T1">Victoire Équipe 1</option>
+            <option value="T2">Victoire Équipe 2</option>
+            <option value="N">Match Nul (1 pt chacun)</option>
+          </select>
+        </div>
+        <div><label style="font-size:11px; color:var(--muted);">Manches (ex: 10-8, 10-4)</label>
+          <input type="text" id="adm-sets" placeholder="Optionnel" style="width:100%;">
+        </div>
+      </div>
+      <div id="adm-player-overrides" style="margin-bottom:10px;"></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button class="btn-sm btn-danger" onclick="annulerTirage()">🌧️ Annuler (Pluie)</button>
+        <button class="btn-sm" style="background:var(--pitch); color:#052e16; border:none;" onclick="validerMatch()">✅ Valider Match</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="c-head"><span>Podium Joueurs</span><span style="font-size:11px; color:var(--muted);">V:3 • N:1 • D:0 • F:-1</span></div>
+    <div id="podium-list"></div>
+  </div>
+</div>
+
+<!-- ONGLET 2 : TABLEAU & ARCHIVES -->
+<div id="tab-table" class="tab">
+  <div class="card">
+    <div class="c-head"><span>Grille Round en Cours</span><span style="font-size:11px; color:var(--accent);">Toucher N° = détails</span></div>
+    <div class="grid-wrap"><table id="scores-table"></table></div>
+  </div>
+  <div class="card" id="admin-round-tools" style="display:none;">
+    <div class="c-head"><span>Clôture du Round (Admin)</span></div>
+    <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Archive le classement de ce round dans l'historique permanent et remet les 10 équipes/règles dans l'enveloppe.</p>
+    <button class="btn-sm btn-danger" style="width:100%;" onclick="nouveauRound()">🏆 Archiver le Round & Remettre à 0</button>
+  </div>
+  <div class="card">
+    <div class="c-head"><span>Historique des Rounds Précédents</span></div>
+    <div id="archives-list" style="font-size:13px; color:var(--muted);">Aucun round archivé pour le moment.</div>
+  </div>
+</div>
+
+<!-- ONGLET 3 : STATS, TROPHÉES & PARIEURS -->
+<div id="tab-stats" class="tab">
+  <div class="card" id="my-stats-card">
+    <div class="c-head"><span id="stats-title">Mes Statistiques & Trophées</span></div>
+    <div id="personal-stats-box" style="margin-bottom:12px;"></div>
+    <div class="trophy-grid" id="trophies-grid"></div>
+  </div>
+  <div class="card">
+    <div class="c-head"><span>Classement des Parieurs</span><span style="font-size:11px; color:var(--muted);">Exact: 5pts • Vainq: 1pt</span></div>
+    <div id="bettors-ranking"></div>
+  </div>
+</div>
+
+<!-- ONGLET 4 : ENVELOPPE -->
+<div id="tab-env" class="tab">
+  <div class="card">
+    <div class="c-head"><span>Équipes restantes</span><span id="env-t-count">-</span></div>
+    <div id="env-teams-list" style="font-size:13px; line-height:1.8;"></div>
+  </div>
+  <div class="card">
+    <div class="c-head"><span>Règles restantes</span><span id="env-r-count">-</span></div>
+    <div id="env-rules-list" style="font-size:13px; line-height:1.6;"></div>
+  </div>
+</div>
+
+<!-- MODAL DÉTAIL MATCH -->
+<div id="match-modal" class="modal-bg" onclick="if(event.target===this)this.classList.remove('active')">
+  <div class="m-card" id="match-modal-body"></div>
+</div>
+
+<!-- MODAL IDENTIFICATION MATRICULE / PARIEUR -->
+<div id="login-modal" class="modal-bg">
+  <div class="m-card" style="text-align:center;">
+    <h3 style="color:var(--pitch); margin-bottom:8px;">Qui es-tu ?</h3>
+    <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Saisis ton <b>matricule</b> (ex: 130061) pour accéder à ton profil joueur, ou ton <b>prénom</b> si tu es spectateur/parieur :</p>
+    <input type="text" id="login-input" placeholder="Matricule ou Prénom" style="width:100%; text-align:center; font-size:16px; margin-bottom:12px;">
+    <button class="draw-btn" style="padding:12px; font-size:15px;" onclick="validerProfil()">Entrer sur le terrain</button>
+  </div>
+</div>
+
+<nav>
+  <button class="nav-b active" onclick="goTab('midi', this)"><span style="font-size:18px;">⚽</span>Midi</button>
+  <button class="nav-b" onclick="goTab('table', this)"><span style="font-size:18px;">📊</span>Grille</button>
+  <button class="nav-b" onclick="goTab('stats', this)"><span style="font-size:18px;">🏆</span>Trophées</button>
+  <button class="nav-b" onclick="goTab('env', this)"><span style="font-size:18px;">✉️</span>Enveloppe</button>
+</nav>
+<script>
+  var DB_URL = "https://foot-midi-de-default-rtdb.europe-west1.firebasedatabase.app/foot.json";
+  var ADMIN_PIN = "2026";
+  var isAdmin = false;
+  var state = null;
+  var isSpinning = false;
+  var userProfile = null; // { role: 'player'|'bettor', name: 'Ced' }
+
+  var MATRICULES_JOUEURS = {
+    "040023": "Bruno",
+    "020111": "Pedro",
+    "080025": "L'Ours",
+    "020112": "John",
+    "130061": "Ced",
+    "070068": "Massime"
+  };
+
+  var JOUEURS = new Array("Bruno", "Pedro", "L'Ours", "John", "Ced", "Massime");
+
+  var COMBOS_EQUIPES = new Array(
+    { t1: new Array("Bruno", "Pedro", "L'Ours"), t2: new Array("John", "Ced", "Massime") }, // 0
+    { t1: new Array("Bruno", "Pedro", "John"),   t2: new Array("L'Ours", "Ced", "Massime") }, // 1
+    { t1: new Array("Bruno", "Pedro", "Ced"),    t2: new Array("L'Ours", "John", "Massime") }, // 2 (OPC)
+    { t1: new Array("Bruno", "Pedro", "Massime"),t2: new Array("L'Ours", "John", "Ced") },     // 3
+    { t1: new Array("Bruno", "L'Ours", "John"),  t2: new Array("Pedro", "Ced", "Massime") }, // 4
+    { t1: new Array("Bruno", "L'Ours", "Ced"),   t2: new Array("Pedro", "John", "Massime") }, // 5
+    { t1: new Array("Bruno", "L'Ours", "Massime"),t2: new Array("Pedro", "John", "Ced") },    // 6 (MOC)
+    { t1: new Array("Bruno", "John", "Ced"),     t2: new Array("Pedro", "L'Ours", "Massime") }, // 7
+    { t1: new Array("Bruno", "John", "Massime"), t2: new Array("Pedro", "L'Ours", "Ced") },    // 8
+    { t1: new Array("Bruno", "Ced", "Massime"),  t2: new Array("Pedro", "L'Ours", "John") }     // 9
+  );
+
+  var REGLES = new Array(
+    { nom: "Le Traître", desc: "Un joueur de chaque équipe change de camp pendant 2 points." }, // 0
+    { nom: "Le Kamikaze", desc: "Un point marqué directement au service vaut 2 points." },      // 1
+    { nom: "Le Swing", desc: "Les joueurs doivent changer de poste après chaque point marqué." }, // 2
+    { nom: "Le Joker", desc: "Chaque équipe peut annoncer un point double une seule fois." },   // 3
+    { nom: "La Patate Chaude", desc: "Une seule touche de balle par joueur." },                // 4
+    { nom: "Le Point Maudit", desc: "Si une équipe rate son 1er service, le point suivant compte double pour l'adversaire." }, // 5
+    { nom: "La Passe", desc: "Au moins une passe entre deux joueurs avant de renvoyer le ballon." }, // 6
+    { nom: "Le Jongleur", desc: "Renvoi direct impossible, sauf de la tête." },               // 7
+    { nom: "Le Gaucher", desc: "Tous les services doivent être effectués du pied gauche." },    // 8
+    { nom: "Le Joueur", desc: "Droit à 2 rebonds dans son camp." }                             // 9
+  );
+
+  // État initial : 4 premiers matchs + enveloppe synchronisée (OPC=2, MOC=6 + 2 aléatoires ; Passe=6, Swing=2, Patate=4 + Kamikaze=1)
+  function getDefaultState() {
+    return {
+      roundNum: 1,
+      usedTeams: new Array(2, 6, 0, 8),
+      usedRules: new Array(6, 2, 4, 1),
+      activeDraw: null,
+      bets: {},
+      bettorsPts: {},
+      archives: new Array(),
+      matches: new Array(
+        { res: { "Bruno":"D", "Pedro":"D", "L'Ours":"V", "John":"V", "Ced":"V", "Massime":"D" }, sets: "", tIdx: -1, rIdx: -1 },
+        { res: { "Bruno":"D", "Pedro":"V", "L'Ours":"V", "John":"V", "Ced":"D", "Massime":"D" }, sets: "", tIdx: -1, rIdx: -1 },
+        { res: { "Bruno":"F", "Pedro":"V", "L'Ours":"D", "John":"V", "Ced":"F", "Massime":"D" }, sets: "", tIdx: 2, rIdx: 6 },
+        { res: { "Bruno":"F", "Pedro":"N", "L'Ours":"N", "John":"N", "Ced":"N", "Massime":"N" }, sets: "", tIdx: 6, rIdx: 2 }
+      )
+    };
+  }
+  function initProfil() {
+    var saved = localStorage.getItem("tb_user_profile");
+    if (saved) {
+      userProfile = JSON.parse(saved);
+      majBadgeHeader();
+    } else {
+      ouvrirProfil();
+    }
+  }
+
+  function ouvrirProfil() {
+    document.getElementById("login-input").value = "";
+    document.getElementById("login-modal").classList.add("active");
+  }
+
+  function validerProfil() {
+    var raw = document.getElementById("login-input").value.trim();
+    if (!raw) return alert("Saisis ton matricule ou ton prénom.");
+    var mat = raw.toUpperCase();
+    if (/^\d{5}$/.test(mat)) mat = "0" + mat;
+
+    if (MATRICULES_JOUEURS[mat]) {
+      userProfile = { role: "player", name: MATRICULES_JOUEURS[mat] };
+    } else {
+      // Vérifie si quelqu'un tape directement un prénom de joueur sans matricule -> passe en parieur pour protéger l'accès
+      var cap = raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+      userProfile = { role: "bettor", name: cap };
+    }
+    localStorage.setItem("tb_user_profile", JSON.stringify(userProfile));
+    document.getElementById("login-modal").classList.remove("active");
+    majBadgeHeader();
+    if (state) renderAll();
+  }
+
+  function majBadgeHeader() {
+    if (!userProfile) return;
+    var lbl = document.getElementById("user-badge-lbl");
+    if (userProfile.role === "player") {
+      lbl.innerText = "⚽ Joueur : " + userProfile.name;
+      lbl.style.color = "#10b981";
+    } else {
+      lbl.innerText = "🎯 Parieur : " + userProfile.name;
+      lbl.style.color = "#38bdf8";
+    }
+  }
+
+  function hasardPur(max) {
+    if (window.crypto && window.crypto.getRandomValues) {
+      var arr = new Uint32Array(1);
+      window.crypto.getRandomValues(arr);
+      return arr[0] % max;
+    }
+    return Math.floor(Math.random() * max);
+  }
+
+  function syncFromDB() {
+    if (isSpinning) return;
+    fetch(DB_URL)
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!data) {
+          state = getDefaultState();
+          saveToDB();
+        } else {
+          state = data;
+          if (!state.usedTeams) state.usedTeams = new Array();
+          if (!state.usedRules) state.usedRules = new Array();
+          if (!state.matches) state.matches = new Array();
+          if (!state.bets) state.bets = {};
+          if (!state.bettorsPts) state.bettorsPts = {};
+          if (!state.archives) state.archives = new Array();
+        }
+        renderAll();
+      })
+      .catch(function() {});
+  }
+
+  function saveToDB() {
+    fetch(DB_URL, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(state)
+    }).then(function() { renderAll(); });
+  }
+
+  function toggleAdmin() {
+    if (isAdmin) {
+      isAdmin = false;
+      document.getElementById("btn-admin").innerText = "🔒";
+      document.getElementById("btn-admin").classList.remove("unlocked");
+      renderAll();
+      return;
+    }
+    var pin = prompt("Code PIN Admin :");
+    if (pin === ADMIN_PIN) {
+      isAdmin = true;
+      document.getElementById("btn-admin").innerText = "🔓 Admin";
+      document.getElementById("btn-admin").classList.add("unlocked");
+      renderAll();
+    } else if (pin !== null) {
+      alert("Code PIN incorrect.");
+    }
+  }
+
+  function lancerTirage() {
+    if (!state || isSpinning) return;
+    if (state.activeDraw) return alert("Un tirage est déjà en cours !");
+    if (state.matches.length >= 10) return alert("Les 10 matchs sont terminés ! Un admin doit archiver le round.");
+
+    var availT = new Array(), availR = new Array();
+    for (var i = 0; i < 10; i++) {
+      if (state.usedTeams.indexOf(i) === -1) availT.push(i);
+      if (state.usedRules.indexOf(i) === -1) availR.push(i);
+    }
+    if (availT.length === 0 || availR.length === 0) return alert("Enveloppe vide !");
+
+    var finalT = availT[hasardPur(availT.length)];
+    var finalR = availR[hasardPur(availR.length)];
+
+    isSpinning = true;
+    document.getElementById("box-no-draw").style.display = "none";
+    document.getElementById("box-active-draw").style.display = "block";
+    document.getElementById("bettor-box").style.display = "none";
+    document.getElementById("admin-match-controls").style.display = "none";
+    document.getElementById("draw-date-lbl").innerText = "Tirage en cours...";
+    document.getElementById("draw-num-lbl").innerText = "🎲 Hasard...";
+
+    var ticks = 0;
+    var spinTimer = setInterval(function() {
+      ticks++;
+      var rT = availT[hasardPur(availT.length)];
+      var rR = availR[hasardPur(availR.length)];
+      document.getElementById("t1-names").innerHTML = COMBOS_EQUIPES[rT].t1.join("<br>");
+      document.getElementById("t2-names").innerHTML = COMBOS_EQUIPES[rT].t2.join("<br>");
+      document.getElementById("rule-name").innerText = "🎲 " + REGLES[rR].nom;
+      document.getElementById("rule-desc").innerText = REGLES[rR].desc;
+      if (navigator.vibrate) { try { navigator.vibrate(15); } catch(e) {} }
+
+      if (ticks >= 24) {
+        clearInterval(spinTimer);
+        isSpinning = false;
+        if (navigator.vibrate) { try { navigator.vibrate(new Array(80, 50, 80)); } catch(e) {} }
+        var today = new Date().toLocaleDateString("fr-FR");
+        state.usedTeams.push(finalT);
+        state.usedRules.push(finalR);
+        state.bets = {};
+        state.activeDraw = { tIdx: finalT, rIdx: finalR, date: today, num: state.matches.length + 1 };
+        saveToDB();
+      }
+    }, 100);
+  }
+
+  function placerPari() {
+    if (!state || !state.activeDraw || !userProfile || userProfile.role !== "bettor") return;
+    var choix = document.getElementById("bet-choice").value;
+    if (!state.bets) state.bets = {};
+    state.bets[userProfile.name] = choix;
+    saveToDB();
+  }
+  function annulerTirage() {
+    if (!isAdmin || !state.activeDraw) return;
+    if (!confirm("Annuler ce tirage et remettre l'équipe et la règle dans l'enveloppe ?")) return;
+    var tIdx = state.activeDraw.tIdx;
+    var rIdx = state.activeDraw.rIdx;
+    state.usedTeams = state.usedTeams.filter(function(x) { return x !== tIdx; });
+    state.usedRules = state.usedRules.filter(function(x) { return x !== rIdx; });
+    state.activeDraw = null;
+    state.bets = {};
+    saveToDB();
+  }
+
+  function validerMatch() {
+    if (!isAdmin || !state.activeDraw) return;
+    var out = document.getElementById("adm-outcome").value;
+    var setsStr = document.getElementById("adm-sets").value.trim();
+    var combo = COMBOS_EQUIPES[state.activeDraw.tIdx];
+    var resObj = {};
+
+    for (var i = 0; i < JOUEURS.length; i++) {
+      var j = JOUEURS[i];
+      var sel = document.getElementById("stat-" + i).value;
+      if (sel !== "AUTO") {
+        resObj[j] = sel;
+      } else {
+        var inT1 = (combo.t1.indexOf(j) !== -1);
+        if (out === "N") resObj[j] = "N";
+        else if (out === "T1") resObj[j] = inT1 ? "V" : "D";
+        else resObj[j] = inT1 ? "D" : "V";
+      }
+    }
+
+    // Calcul du score exact en sets pour les parieurs (ex: "2-0", "2-1", "1-1")
+    var exactSetScore = "";
+    if (setsStr) {
+      var s1 = 0, s2 = 0, parts = setsStr.split(",");
+      for (var k = 0; k < parts.length; k++) {
+        var sc = parts[k].trim().split("-");
+        if (sc.length === 2) {
+          var a = parseInt(sc[0], 10) || 0, b = parseInt(sc[1], 10) || 0;
+          if (a > b) s1++; else if (b > a) s2++;
+        }
+      }
+      if (s1 > 0 || s2 > 0) exactSetScore = s1 + "-" + s2;
+    }
+
+    if (state.bets) {
+      if (!state.bettorsPts) state.bettorsPts = {};
+      var bettors = Object.keys(state.bets);
+      for (var bIdx = 0; bIdx < bettors.length; bIdx++) {
+        var bName = bettors[bIdx];
+        var pron = state.bets[bName]; // ex "2-1"
+        var pParts = pron.split("-");
+        var p1 = parseInt(pParts[0], 10), p2 = parseInt(pParts[1], 10);
+        var pronOut = (p1 > p2) ? "T1" : ((p2 > p1) ? "T2" : "N");
+
+        var gain = 0;
+        if (exactSetScore && pron === exactSetScore) gain = 5;
+        else if (pronOut === out) gain = 1;
+        state.bettorsPts[bName] = (state.bettorsPts[bName] || 0) + gain;
+		if (!state.bettorsStats) state.bettorsStats = {};
+		if (!state.bettorsStats[bName]) state.bettorsStats[bName] = { exact: 0, good: 0, miss: 0, streak: 0, maxStreak: 0 };
+		var bs = state.bettorsStats[bName];
+		if (gain === 5) { bs.exact++; bs.streak++; if (bs.streak > bs.maxStreak) bs.maxStreak = bs.streak; }
+		else if (gain === 1) { bs.good++; bs.streak++; if (bs.streak > bs.maxStreak) bs.maxStreak = bs.streak; }
+		else { bs.miss++; bs.streak = 0; }
+
+      }
+    }
+
+    state.matches.push({ res: resObj, sets: setsStr, tIdx: state.activeDraw.tIdx, rIdx: state.activeDraw.rIdx, date: state.activeDraw.date });
+    state.activeDraw = null;
+    state.bets = {};
+    document.getElementById("adm-sets").value = "";
+    saveToDB();
+  }
+
+  function nouveauRound() {
+    if (!isAdmin) return;
+    if (!confirm("Archiver ce round dans l'historique et remettre le tableau et l'enveloppe à 0 ?")) return;
+    var bareme = { V: 3, N: 1, D: 0, A: 0, F: -1 };
+    var podium = JOUEURS.map(function(j) {
+      var p = 0;
+      for (var m = 0; m < state.matches.length; m++) {
+        var c = state.matches[m].res[j];
+        if (bareme[c] !== undefined) p += bareme[c];
+      }
+      return { nom: j, pts: p };
+    }).sort(function(a, b) { return b.pts - a.pts; });
+
+    if (!state.archives) state.archives = new Array();
+	var bPts = state.bettorsPts || {};
+	var bPodium = Object.keys(bPts).map(function(k) { return { nom: k, pts: bPts[k] }; })
+   .sort(function(a, b) { return b.pts - a.pts; });
+
+	state.archives.unshift({
+	round: state.roundNum || 1,
+	date: new Date().toLocaleDateString("fr-FR"),
+	podium: podium,
+	bettorPodium: bPodium,
+	matches: state.matches
+ });
+
+ state.roundNum = (state.roundNum || 1) + 1;
+ state.usedTeams = new Array();
+ state.usedRules = new Array();
+ state.activeDraw = null;
+ state.matches = new Array();
+ state.bets = {};
+ state.bettorsPts = {}; // Remet le classement parieurs à zéro pour le nouveau round
+ saveToDB();
+
+  }
+  function parseGoalAverage(setsStr, codeRes) {
+    if (!setsStr || (codeRes !== "V" && codeRes !== "D")) return { diffSets: 0, diffPts: 0 };
+    var parts = setsStr.split(",");
+    var sW = 0, sL = 0, pW = 0, pL = 0;
+    for (var i = 0; i < parts.length; i++) {
+      var sc = parts[i].trim().split("-");
+      if (sc.length === 2) {
+        var a = parseInt(sc[0], 10) || 0, b = parseInt(sc[1], 10) || 0;
+        if (a > b) sW++; else if (b > a) sL++;
+        pW += a; pL += b;
+      }
+    }
+    var winSide = (sW >= sL);
+    var mySets = (codeRes === "V") ? (winSide ? sW - sL : sL - sW) : (winSide ? sL - sW : sW - sL);
+    var myPts  = (codeRes === "V") ? (winSide ? pW - pL : pL - pW) : (winSide ? pL - pW : pW - pL);
+    return { diffSets: mySets, diffPts: myPts };
+  }
+
+  function voirDetailMatch(mIdx) {
+    if (!state || mIdx >= state.matches.length) return;
+    var m = state.matches[mIdx];
+    var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+               '<b style="color:var(--accent);font-size:16px;">Match #' + (mIdx + 1) + (m.date ? ' (' + m.date + ')' : '') + '</b>' +
+               '<button class="btn-sm" onclick="document.getElementById(\'match-modal\').classList.remove(\'active\')">✕</button></div>';
+    if (m.tIdx !== undefined && m.tIdx >= 0 && COMBOS_EQUIPES[m.tIdx]) {
+      var cb = COMBOS_EQUIPES[m.tIdx];
+      html += '<div class="vs-box"><div class="team-card"><div class="team-lbl">Équipe 1</div><div class="team-names">' + cb.t1.join("<br>") + '</div></div>' +
+              '<div class="vs-badge">VS</div><div class="team-card"><div class="team-lbl">Équipe 2</div><div class="team-names">' + cb.t2.join("<br>") + '</div></div></div>';
+    }
+    if (m.rIdx !== undefined && m.rIdx >= 0 && REGLES[m.rIdx]) {
+      html += '<div class="rule-box" style="margin-bottom:8px;"><div class="rule-title">⚡ ' + REGLES[m.rIdx].nom + '</div><div class="rule-desc">' + REGLES[m.rIdx].desc + '</div></div>';
+    }
+    html += '<div style="background:#090f1a;padding:10px;border-radius:10px;text-align:center;font-size:14px;"><b>Score des manches :</b> ' + (m.sets ? m.sets : '<span style="color:var(--muted);">Non renseigné</span>') + '</div>';
+    document.getElementById("match-modal-body").innerHTML = html;
+    document.getElementById("match-modal").classList.add("active");
+  }
+
+    function renderStatsEtTrophees(allMatches, rankPos, bettorRank) {
+    if (userProfile && userProfile.role === "bettor") {
+      var bNom = userProfile.name;
+      document.getElementById("stats-title").innerText = "Trophées Parieur • " + bNom;
+      var bs = (state.bettorsStats && state.bettorsStats[bNom]) ? state.bettorsStats[bNom] : { exact: 0, good: 0, miss: 0, maxStreak: 0 };
+      var curPts = (state.bettorsPts && state.bettorsPts[bNom]) ? state.bettorsPts[bNom] : 0;
+
+      document.getElementById("personal-stats-box").innerHTML =
+        '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;background:#090f1a;padding:10px;border-radius:10px;">' +
+        '<div><div style="font-size:10px;color:var(--muted);">POINTS</div><b style="color:var(--accent);font-size:18px;">' + curPts + '</b></div>' +
+        '<div><div style="font-size:10px;color:var(--muted);">SCORES EXACTS</div><b style="color:#34d399;font-size:18px;">' + bs.exact + '</b></div>' +
+        '<div><div style="font-size:10px;color:var(--muted);">BONS VAINQ.</div><b style="color:var(--gold);font-size:18px;">' + bs.good + '</b></div>' +
+        '<div><div style="font-size:10px;color:var(--muted);">SÉRIE MAX</div><b style="color:#f87171;font-size:18px;">' + bs.maxStreak + ' 🔥</b></div></div>';
+
+      var tropheesParieur = new Array(
+        { icon: "🎯", nom: "Dans le Mille", desc: "Trouver 1 score exact (5 pts)", ok: bs.exact >= 1 },
+        { icon: "🔮", nom: "Madame Irma", desc: "Trouver 3 scores exacts", ok: bs.exact >= 3 },
+        { icon: "🐙", nom: "Poulpe Paul", desc: "5 pronos réussis d'affilée", ok: bs.maxStreak >= 5 },
+        { icon: "💰", nom: "Bookmaker", desc: "Dépasser 15 pts sur un round", ok: curPts >= 15 },
+        { icon: "🥇", nom: "Roi du Prono", desc: "Être 1er des parieurs", ok: bettorRank === 1 && curPts > 0 },
+        { icon: "🙈", nom: "Œil de Taupe", desc: "5 pronostics ratés", ok: bs.miss >= 5 }
+      );
+
+      document.getElementById("trophies-grid").innerHTML = tropheesParieur.map(function(t) {
+        return '<div class="trophy-card' + (t.ok ? ' unlocked' : '') + '"><div class="tr-icon">' + t.icon + '</div><div class="tr-name">' + t.nom + '</div><div class="tr-desc">' + t.desc + '</div></div>';
+      }).join("");
+      return;
+    }
+
+    var cible = (userProfile && userProfile.role === "player") ? userProfile.name : "Ced";
+    document.getElementById("stats-title").innerText = "Stats & Trophées • " + cible;
+
+    var v = 0, n = 0, d = 0, f = 0, curWin = 0, maxWin = 0, curLoss = 0, maxLoss = 0, winKamikaze = 0;
+    for (var i = 0; i < allMatches.length; i++) {
+      var code = allMatches[i].res[cible];
+      if (code === "V") {
+        v++; curWin++; curLoss = 0;
+        if (curWin > maxWin) maxWin = curWin;
+        if (allMatches[i].rIdx === 1) winKamikaze++;
+      } else if (code === "D" || code === "F") {
+        if (code === "D") d++; else f++;
+        curLoss++; curWin = 0;
+        if (curLoss > maxLoss) maxLoss = curLoss;
+      } else if (code === "N") {
+        n++; curWin = 0; curLoss = 0;
+      }
+    }
+
+    document.getElementById("personal-stats-box").innerHTML =
+      '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;background:#090f1a;padding:10px;border-radius:10px;">' +
+      '<div><div style="font-size:10px;color:var(--muted);">VICTOIRES</div><b style="color:#34d399;font-size:18px;">' + v + '</b></div>' +
+      '<div><div style="font-size:10px;color:var(--muted);">NULS</div><b style="color:#38bdf8;font-size:18px;">' + n + '</b></div>' +
+      '<div><div style="font-size:10px;color:var(--muted);">DÉFAITES</div><b style="color:#f87171;font-size:18px;">' + d + '</b></div>' +
+      '<div><div style="font-size:10px;color:var(--muted);">SÉRIE MAX</div><b style="color:var(--gold);font-size:18px;">' + maxWin + ' 🔥</b></div></div>';
+
+    var trophees = new Array(
+      { icon: "🔥", nom: "Chaud Bouillant", desc: "3 victoires d'affilée", ok: maxWin >= 3 },
+      { icon: "🚀", nom: "Intouchable", desc: "5 victoires d'affilée", ok: maxWin >= 5 },
+      { icon: "👑", nom: "Légende Atelier", desc: "10 victoires cumulées", ok: v >= 10 },
+      { icon: "💣", nom: "Kamikaze", desc: "Gagner avec la règle Kamikaze", ok: winKamikaze >= 1 },
+      { icon: "🥇", nom: "Leader du Midi", desc: "Être 1er au classement", ok: rankPos === 1 },
+      { icon: "🐈‍⬛", nom: "Chat Noir", desc: "3 défaites d'affilée", ok: maxLoss >= 3 },
+      { icon: "🛟", nom: "Bouée de Sauvetage", desc: "5 défaites cumulées", ok: d >= 5 },
+      { icon: "🐌", nom: "Grasse Mat'", desc: "Avoir pris au moins 1 Forfait", ok: f >= 1 }
+    );
+
+    document.getElementById("trophies-grid").innerHTML = trophees.map(function(t) {
+      return '<div class="trophy-card' + (t.ok ? ' unlocked' : '') + '"><div class="tr-icon">' + t.icon + '</div><div class="tr-name">' + t.nom + '</div><div class="tr-desc">' + t.desc + '</div></div>';
+    }).join("");
+  }
+
+
+  function renderAll() {
+    if (!state) return;
+    var nbM = state.matches.length;
+    var myName = userProfile ? userProfile.name : "";
+    document.getElementById("lbl-round-info").innerText = "Round #" + (state.roundNum || 1) + " • Match " + Math.min(10, nbM + 1) + "/10";
+
+    if (state.activeDraw) {
+      document.getElementById("box-no-draw").style.display = "none";
+      document.getElementById("box-active-draw").style.display = "block";
+      var combo = COMBOS_EQUIPES[state.activeDraw.tIdx];
+      var regle = REGLES[state.activeDraw.rIdx];
+      document.getElementById("draw-date-lbl").innerText = "Tirage du " + state.activeDraw.date;
+      document.getElementById("draw-num-lbl").innerText = "Match #" + state.activeDraw.num;
+      document.getElementById("t1-names").innerHTML = combo.t1.map(function(n) { return n === myName ? '<span style="color:var(--accent);">★ ' + n + '</span>' : n; }).join("<br>");
+      document.getElementById("t2-names").innerHTML = combo.t2.map(function(n) { return n === myName ? '<span style="color:var(--accent);">★ ' + n + '</span>' : n; }).join("<br>");
+      document.getElementById("rule-name").innerText = "⚡ " + regle.nom;
+      document.getElementById("rule-desc").innerText = regle.desc;
+
+      if (userProfile && userProfile.role === "bettor") {
+        document.getElementById("bettor-box").style.display = "block";
+        var monPari = (state.bets && state.bets[myName]) ? state.bets[myName] : "";
+        document.getElementById("my-bet-status").innerText = monPari ? "✅ Pari enregistré : " + monPari : "Aucun pari enregistré pour ce match.";
+      } else {
+        document.getElementById("bettor-box").style.display = "none";
+      }
+
+      document.getElementById("admin-match-controls").style.display = isAdmin ? "block" : "none";
+      if (isAdmin) {
+        var ov = document.getElementById("adm-player-overrides");
+        ov.innerHTML = '<div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Absent / Forfait :</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">' +
+          JOUEURS.map(function(j, idx) {
+            return '<div style="display:flex;justify-content:space-between;align-items:center;background:#090f1a;padding:4px 6px;border-radius:6px;font-size:12px;"><span>' + j + '</span>' +
+              '<select id="stat-' + idx + '" style="padding:2px;font-size:11px;"><option value="AUTO">Auto</option><option value="A">Absent</option><option value="F">Forfait (-1)</option></select></div>';
+          }).join("") + '</div>';
+      }
+    } else {
+      document.getElementById("box-no-draw").style.display = "block";
+      document.getElementById("box-active-draw").style.display = "none";
+    }
+    var bareme = { V: 3, N: 1, D: 0, A: 0, F: -1 };
+    var stats = JOUEURS.map(function(j) {
+      var pts = 0, dSets = 0, dPts = 0;
+      for (var m = 0; m < nbM; m++) {
+        var code = state.matches[m].res[j] || "";
+        if (bareme[code] !== undefined) pts += bareme[code];
+        var ga = parseGoalAverage(state.matches[m].sets, code);
+        dSets += ga.diffSets; dPts += ga.diffPts;
+      }
+      return { nom: j, pts: pts, dSets: dSets, dPts: dPts };
+    });
+
+    stats.sort(function(a, b) {
+      if (b.pts !== a.pts) return b.pts - a.pts;
+      if (b.dSets !== a.dSets) return b.dSets - a.dSets;
+      return b.dPts - a.dPts;
+    });
+
+    var myRank = 0;
+    document.getElementById("podium-list").innerHTML = stats.map(function(s, i) {
+      var isMe = (s.nom === myName);
+      if (isMe) myRank = i + 1;
+      var cls = (i < 3 ? " rank-" + (i + 1) : "") + (isMe ? " me-highlight" : "");
+      var gaTxt = (s.dSets !== 0 || s.dPts !== 0) ? "Sets: " + (s.dSets > 0 ? "+" : "") + s.dSets + " | Pts: " + (s.dPts > 0 ? "+" : "") + s.dPts : "";
+      return '<div class="rank-row' + cls + '"><div style="display:flex;align-items:center;"><span class="rank-pos">' + (i + 1) + '</span><span>' + s.nom + (isMe ? '<span class="me-tag">Moi</span>' : '') + '</span></div>' +
+             '<div style="text-align:right;"><div class="rank-pts">' + s.pts + ' pts</div><div class="rank-ga">' + gaTxt + '</div></div></div>';
+    }).join("");
+
+    var thead = "<thead><tr><th>Joueur</th>";
+    for (var c = 1; c <= 10; c++) {
+      thead += (c <= nbM) ? '<th class="th-match" onclick="voirDetailMatch(' + (c - 1) + ')">' + c + '</th>' : '<th>' + c + '</th>';
+    }
+    thead += "<th>Pts</th></tr></thead>";
+
+    var tbody = "<tbody>";
+    for (var r = 0; r < JOUEURS.length; r++) {
+      var jNom = JOUEURS[r];
+      var isMeRow = (jNom === myName);
+      var tot = 0;
+      tbody += '<tr style="' + (isMeRow ? 'background:rgba(56,189,248,0.12);' : '') + '"><td style="' + (isMeRow ? 'color:var(--accent);font-weight:900;' : 'font-weight:700;') + '">' + jNom + '</td>';
+      for (var col = 0; col < 10; col++) {
+        var val = (col < nbM && state.matches[col].res[jNom]) ? state.matches[col].res[jNom] : "";
+        if (bareme[val] !== undefined) tot += bareme[val];
+        var clickAttr = (isAdmin && col < nbM) ? ' onclick="editCell(' + col + ',\'' + jNom.replace("'", "\\'") + '\')" style="cursor:pointer;"' : '';
+        tbody += '<td class="cell-' + val + '"' + clickAttr + '>' + val + '</td>';
+      }
+      tbody += '<td style="font-weight:900;color:var(--pitch);">' + tot + '</td></tr>';
+    }
+    tbody += "</tbody>";
+    document.getElementById("scores-table").innerHTML = thead + tbody;
+    document.getElementById("admin-round-tools").style.display = isAdmin ? "block" : "none";
+
+        if (state.archives && state.archives.length > 0) {
+      document.getElementById("archives-list").innerHTML = state.archives.map(function(ar) {
+        var vainq = (ar.podium && ar.podium.length > 0) ? ar.podium.slice(0, 1).pop() : { nom: "-", pts: 0 };
+        var bWin = (ar.bettorPodium && ar.bettorPodium.length > 0) ? ' • 🎯 ' + ar.bettorPodium.slice(0, 1).pop().nom : '';
+        return '<div style="background:var(--card-alt);padding:10px;border-radius:10px;margin-bottom:6px;display:flex;justify-content:space-between;">' +
+               '<span><b>Round #' + ar.round + '</b> (' + ar.date + ')</span>' +
+               '<span style="color:var(--gold);font-weight:800;">🥇 ' + vainq.nom + bWin + '</span></div>';
+      }).join("");
+    }
+
+
+    var allMatches = new Array();
+    if (state.archives) {
+      for (var a = 0; a < state.archives.length; a++) {
+        allMatches = allMatches.concat(state.archives[a].matches || new Array());
+      }
+    }
+    allMatches = allMatches.concat(state.matches);
+   var bPtsMap = state.bettorsPts || {};
+ var bSorted = Object.keys(bPtsMap).map(function(k) { return { nom: k, pts: bPtsMap[k] }; })
+   .sort(function(a, b) { return b.pts - a.pts; });
+ var myBettorRank = 0;
+ for (var br = 0; br < bSorted.length; br++) {
+   if (bSorted[br].nom === myName) myBettorRank = br + 1;
+ }
+ renderStatsEtTrophees(allMatches, myRank, myBettorRank);
+
+
+    var bPts = state.bettorsPts || {};
+    var bList = Object.keys(bPts).map(function(k) { return { nom: k, pts: bPts[k] }; }).sort(function(a, b) { return b.pts - a.pts; });
+    document.getElementById("bettors-ranking").innerHTML = bList.length ? bList.map(function(b, idx) {
+      var isMeB = (b.nom === myName);
+      return '<div class="rank-row' + (isMeB ? ' me-highlight' : '') + '"><span>' + (idx + 1) + '. ' + b.nom + (isMeB ? '<span class="me-tag">Moi</span>' : '') + '</span><b style="color:var(--accent);">' + b.pts + ' pts</b></div>';
+    }).join("") : '<div style="font-size:12px;color:var(--muted);">Aucun parieur classé pour le moment.</div>';
+
+    document.getElementById("env-t-count").innerText = (10 - state.usedTeams.length) + " / 10";
+    document.getElementById("env-teams-list").innerHTML = COMBOS_EQUIPES.map(function(cb, idx) {
+      var used = (state.usedTeams.indexOf(idx) !== -1);
+      return '<div style="' + (used ? 'text-decoration:line-through;opacity:0.35;' : '') + '">• ' + cb.t1.join(", ") + ' <b>vs</b> ' + cb.t2.join(", ") + '</div>';
+    }).join("");
+
+    document.getElementById("env-r-count").innerText = (10 - state.usedRules.length) + " / 10";
+    document.getElementById("env-rules-list").innerHTML = REGLES.map(function(rg, idx) {
+      var used = (state.usedRules.indexOf(idx) !== -1);
+      return '<div style="margin-bottom:4px;' + (used ? 'text-decoration:line-through;opacity:0.35;' : '') + '"><b>' + rg.nom + ' :</b> ' + rg.desc + '</div>';
+    }).join("");
+  }
+
+  function editCell(mIdx, joueur) {
+    var cur = state.matches[mIdx].res[joueur] || "";
+    var nv = prompt("Nouveau résultat pour " + joueur + " (V, N, D, A, F) :", cur);
+    if (nv === null) return;
+    nv = nv.trim().toUpperCase();
+    if (new Array("V", "N", "D", "A", "F", "").indexOf(nv) === -1) return alert("Code invalide.");
+    state.matches[mIdx].res[joueur] = nv;
+    saveToDB();
+  }
+
+  function goTab(id, btn) {
+    var tabs = document.querySelectorAll(".tab");
+    for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove("active");
+    var btns = document.querySelectorAll(".nav-b");
+    for (var j = 0; j < btns.length; j++) btns[j].classList.remove("active");
+    document.getElementById("tab-" + id).classList.add("active");
+    btn.classList.add("active");
+  }
+
+  initProfil();
+  syncFromDB();
+  setInterval(syncFromDB, 8000);
+</script>
+</body>
+</html>
