@@ -83,8 +83,7 @@
     </div>
   </div>
   <div class="h-actions">
-	<a href="https://github.io" class="btn-admin" style="text-decoration:none;" title="Portail Danielson">🏠</a>
-	<button class="btn-admin" onclick="ouvrirProfil()">👤 Profil</button>
+	<a href="https://izermaz.github.io/Portal/" class="btn-admin" style="text-decoration:none;" title="Portail Danielson">🏠</a>
     <button class="btn-admin" onclick="ouvrirProfil()">👤 Profil</button>
     <button class="btn-admin" id="btn-admin" onclick="toggleAdmin()">🔒</button>
   </div>
@@ -224,6 +223,7 @@
   var isAdmin = false;
   var state = null;
   var isSpinning = false;
+	var isSaving = false;
   var userProfile = null; // { role: 'player'|'bettor', name: 'Ced' }
 
   var MATRICULES_JOUEURS = {
@@ -267,17 +267,20 @@
   function getDefaultState() {
     return {
       roundNum: 1,
-      usedTeams: new Array(2, 6, 0, 8),
-      usedRules: new Array(6, 2, 4, 1),
+      lastMatchDate: "21/12/2026",
+      usedTeams: new Array(2, 6, 0, 8, 9),
+      usedRules: new Array(6, 2, 4, 1, 3),
       activeDraw: null,
       bets: {},
       bettorsPts: {},
+      bettorsStats: {},
       archives: new Array(),
       matches: new Array(
         { res: { "Bruno":"D", "Pedro":"D", "L'Ours":"V", "John":"V", "Ced":"V", "Massime":"D" }, sets: "", tIdx: -1, rIdx: -1 },
         { res: { "Bruno":"D", "Pedro":"V", "L'Ours":"V", "John":"V", "Ced":"D", "Massime":"D" }, sets: "", tIdx: -1, rIdx: -1 },
         { res: { "Bruno":"F", "Pedro":"V", "L'Ours":"D", "John":"V", "Ced":"F", "Massime":"D" }, sets: "", tIdx: 2, rIdx: 6 },
-        { res: { "Bruno":"F", "Pedro":"N", "L'Ours":"N", "John":"N", "Ced":"N", "Massime":"N" }, sets: "", tIdx: 6, rIdx: 2 }
+        { res: { "Bruno":"F", "Pedro":"N", "L'Ours":"N", "John":"N", "Ced":"N", "Massime":"N" }, sets: "", tIdx: 6, rIdx: 2 },
+        { res: { "Bruno":"V", "Pedro":"D", "L'Ours":"A", "John":"D", "Ced":"A", "Massime":"V" }, sets: "", tIdx: 9, rIdx: 3, date: "21/12/2026" }
       )
     };
   }
@@ -337,7 +340,7 @@
   }
 
   function syncFromDB() {
-    if (isSpinning) return;
+    if (isSpinning || isSaving) return;
     fetch(DB_URL)
       .then(function(r) { return r.json(); })
       .then(function(data) {
@@ -359,11 +362,17 @@
   }
 
   function saveToDB() {
+    isSaving = true;
     fetch(DB_URL, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(state)
-    }).then(function() { renderAll(); });
+    }).then(function() {
+      isSaving = false;
+      renderAll();
+    }).catch(function() {
+      isSaving = false;
+    });
   }
 
   function toggleAdmin() {
@@ -388,6 +397,8 @@
   function lancerTirage() {
     if (!state || isSpinning) return;
     if (state.activeDraw) return alert("Un tirage est déjà en cours !");
+	var todayStr = new Date().toLocaleDateString("fr-FR");
+	if (state.lastMatchDate === todayStr) return alert("Le match du midi d'aujourd'hui a déjà été joué ! Reviens demain.");
     if (state.matches.length >= 10) return alert("Les 10 matchs sont terminés ! Un admin doit archiver le round.");
 
     var availT = new Array(), availR = new Array();
@@ -449,8 +460,13 @@
     state.usedRules = state.usedRules.filter(function(x) { return x !== rIdx; });
     state.activeDraw = null;
     state.bets = {};
-    saveToDB();
+    // Force la suppression immédiate du nœud activeDraw sur Firebase
+    var baseUrl = DB_URL.replace(".json", "/activeDraw.json");
+    fetch(baseUrl, { method: "DELETE" }).then(function() {
+      saveToDB();
+    });
   }
+
 
   function validerMatch() {
     if (!isAdmin || !state.activeDraw) return;
@@ -509,8 +525,8 @@
 
       }
     }
-
-    state.matches.push({ res: resObj, sets: setsStr, tIdx: state.activeDraw.tIdx, rIdx: state.activeDraw.rIdx, date: state.activeDraw.date });
+	 state.lastMatchDate = state.activeDraw.date;
+	state.matches.push({ res: resObj, sets: setsStr, tIdx: state.activeDraw.tIdx, rIdx: state.activeDraw.rIdx, date: state.activeDraw.date });
     state.activeDraw = null;
     state.bets = {};
     document.getElementById("adm-sets").value = "";
@@ -531,27 +547,27 @@
     }).sort(function(a, b) { return b.pts - a.pts; });
 
     if (!state.archives) state.archives = new Array();
-	var bPts = state.bettorsPts || {};
-	var bPodium = Object.keys(bPts).map(function(k) { return { nom: k, pts: bPts[k] }; })
-   .sort(function(a, b) { return b.pts - a.pts; });
+    var bPts = state.bettorsPts || {};
+    var bPodium = Object.keys(bPts).map(function(k) { return { nom: k, pts: bPts[k] }; })
+      .sort(function(a, b) { return b.pts - a.pts; });
 
-	state.archives.unshift({
-	round: state.roundNum || 1,
-	date: new Date().toLocaleDateString("fr-FR"),
-	podium: podium,
-	bettorPodium: bPodium,
-	matches: state.matches
- });
+    state.archives.unshift({
+      round: state.roundNum || 1,
+      date: new Date().toLocaleDateString("fr-FR"),
+      podium: podium,
+      bettorPodium: bPodium,
+      matches: state.matches
+    });
 
- state.roundNum = (state.roundNum || 1) + 1;
- state.usedTeams = new Array();
- state.usedRules = new Array();
- state.activeDraw = null;
- state.matches = new Array();
- state.bets = {};
- state.bettorsPts = {}; // Remet le classement parieurs à zéro pour le nouveau round
- saveToDB();
-
+    state.roundNum = (state.roundNum || 1) + 1;
+    state.lastMatchDate = "";
+    state.usedTeams = new Array();
+    state.usedRules = new Array();
+    state.activeDraw = null;
+    state.matches = new Array();
+    state.bets = {};
+    state.bettorsPts = {};
+    saveToDB();
   }
   function parseGoalAverage(setsStr, codeRes) {
     if (!setsStr || (codeRes !== "V" && codeRes !== "D")) return { diffSets: 0, diffPts: 0 };
@@ -691,11 +707,19 @@
       document.getElementById("admin-match-controls").style.display = isAdmin ? "block" : "none";
       if (isAdmin) {
         var ov = document.getElementById("adm-player-overrides");
-        ov.innerHTML = '<div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Absent / Forfait :</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">' +
-          JOUEURS.map(function(j, idx) {
-            return '<div style="display:flex;justify-content:space-between;align-items:center;background:#090f1a;padding:4px 6px;border-radius:6px;font-size:12px;"><span>' + j + '</span>' +
-              '<select id="stat-' + idx + '" style="padding:2px;font-size:11px;"><option value="AUTO">Auto</option><option value="A">Absent</option><option value="F">Forfait (-1)</option></select></div>';
-          }).join("") + '</div>';
+        var drawKey = state.activeDraw.tIdx + "_" + state.activeDraw.rIdx;
+        if (ov.dataset.drawId !== drawKey) {
+          ov.dataset.drawId = drawKey;
+          var renderSelectJoueur = function(j) {
+            var idx = JOUEURS.indexOf(j);
+            return '<div style="display:flex;justify-content:space-between;align-items:center;background:#090f1a;padding:5px 8px;border-radius:6px;font-size:12px;margin-bottom:4px;"><span>' + j + '</span>' +
+                   '<select id="stat-' + idx + '" style="padding:2px;font-size:11px;"><option value="AUTO">Auto</option><option value="A">Absent</option><option value="F">Forfait (-1)</option></select></div>';
+          };
+          ov.innerHTML = '<div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Statut individuel (aligné sous chaque équipe) :</div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+            '<div>' + combo.t1.map(renderSelectJoueur).join("") + '</div>' +
+            '<div>' + combo.t2.map(renderSelectJoueur).join("") + '</div></div>';
+        }
       }
     } else {
       document.getElementById("box-no-draw").style.display = "block";
